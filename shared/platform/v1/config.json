@@ -7,7 +7,7 @@
   "firebase": {
     "projectId": "softm-hannun-api",
     "authDomain": "softm-hannun-api.firebaseapp.com",
-    "apiKey": "AIzaSyDkwyreUFKgcZHFD2220y5Ep9iyKoB_2U4",
+    "apiKey": "",
     "storageBucket": "softm-hannun-api.firebasestorage.app",
     "messagingSenderId": "166232180116",
     "appId": "1:166232180116:web:47b28bd6d560640d62bb81"

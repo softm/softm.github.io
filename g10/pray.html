@@ -1655,7 +1655,7 @@ function speak(v){
   }
   $.ajax({
     type:'POST',
-    url: 'https://texttospeech.googleapis.com/v1/text:synthesize?key=AIzaSyAjiip-nLtMtN0jAKcmcvFSTqhDYadAiio',
+    url: 'about:blank', // 노출된 Google TTS 키를 제거하고 서비스를 비활성화한다.
     data: JSON.stringify(data),
     dataType: 'JSON',
     contentType: "application/json; charset=UTF-8",
