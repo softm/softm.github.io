@@ -408,8 +408,8 @@ function fn_ResolveMapModeUrl(url) {
 	if (!url || (String(mapMode) !== "2" && String(mapMode) !== "3")) return url;
 	var suffix = "_world"; // SOFTM-WORLD-MAP 날짜:20261126 : 기존 Google 모드 저장값(3)도 해외 지도로 자동 이전
 	return String(url)
-		.replace(/(^|\/)search\.html(?=([?#]|$))/g, "$1search" + suffix + ".html")
-		.replace(/(^|\/)home_company\.html(?=([?#]|$))/g, "$1home_company" + suffix + ".html");
+		.replace(/(^|\/)search(?:_google)?\.html(?=([?#]|$))/g, "$1search" + suffix + ".html")
+		.replace(/(^|\/)home_company(?:_google)?\.html(?=([?#]|$))/g, "$1home_company" + suffix + ".html"); // SOFTM-WORLD-MAP-LEGACY 날짜:20261202 : 캐시·업데이트 복원으로 남은 Google 전용 주소도 해외 지도 주소로 이관
 }
 
 function fn_IsGoogleMapPackage(packageName) {
