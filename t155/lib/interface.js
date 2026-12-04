@@ -544,7 +544,7 @@ function fn_GoMain(restart) {
  */
 function fn_GoPermission(P_CHECK_MODE,P_PARAMS) {
 	if (String(P_CHECK_MODE || "").toLowerCase() === "accessibility") {
-		fn_StartSetting("accessibility", ""); // SOFTM-ACCESSIBILITY-SETTING 날짜:20261126 : MainActivity 재호출로 권한 페이지가 새로고침되는 대신 시스템 접근성 설정을 직접 연다
+		fn_StartSetting("accessibility", "startSettingCallback"); // SOFTM-ACCESSIBILITY-RELOAD 날짜:20261205 : 권한 활성화 완료 후 기존 콜백으로 메인 정보를 다시 읽어 화면 갱신
 		return;
 	}
 	var result = { "header":{ "api":"112" }, "body":{ "P_CHECK_MODE":P_CHECK_MODE,"P_PARAMS":P_PARAMS } };
