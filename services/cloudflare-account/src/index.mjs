@@ -17,7 +17,7 @@ const DEFAULT_SITES={
   auctionhannun:{name:'경매한눈',origins:['https://auctionhannun.designboard.net','https://softm.github.io']},
   tojihannun:{name:'토지한눈',origins:['https://tojihannun.designboard.net','https://softm.github.io']},
   tojiiyonghannun:{name:'토지이용한눈',origins:['https://tojiiyonghannun.designboard.net']},
-  homecare:{name:'돌봄한눈',origins:['https://homecare.designboard.net','https://softm.github.io']},
+  homecare:{name:'돌봄한눈',origins:['https://dolbomhannun.kr','https://homecare.designboard.net','https://softm.github.io']},
   bizhannun:{name:'사업자한눈',origins:['https://softm.github.io']},
   norn:{name:'노른',origins:['https://norn.designboard.net','https://softm.github.io']},
   seolgyehaeyo:{name:'설계해요',origins:['https://seolgyehaeyo.softm.chatgpt.site','https://softm.github.io']},
