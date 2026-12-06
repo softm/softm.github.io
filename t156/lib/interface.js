@@ -544,7 +544,12 @@ function fn_GoMain(restart) {
  */
 function fn_GoPermission(P_CHECK_MODE,P_PARAMS) {
 	if (String(P_CHECK_MODE || "").toLowerCase() === "accessibility") {
-		fn_StartSetting("accessibility", "startSettingCallback"); // SOFTM-ACCESSIBILITY-RELOAD 날짜:20261205 : 권한 활성화 완료 후 기존 콜백으로 메인 정보를 다시 읽어 화면 갱신
+		/** SOFTM-ACCESSIBILITY-RELOAD START 날짜:20261206 : 다른 권한 버튼을 누르지 않아도 접근성 복귀 콜백을 항상 정의 */
+		window.codex_accessibilitySettingCallback = function(grant, ok) {
+			fn_GoMain(true);
+		};
+		fn_StartSetting("accessibility", "codex_accessibilitySettingCallback");
+		/** SOFTM-ACCESSIBILITY-RELOAD END */
 		return;
 	}
 	var result = { "header":{ "api":"112" }, "body":{ "P_CHECK_MODE":P_CHECK_MODE,"P_PARAMS":P_PARAMS } };
