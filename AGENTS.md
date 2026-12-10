@@ -15,3 +15,7 @@ Android 앱에 Google AdMob 네이티브 광고를 새로 적용하거나 수정
 돌봄한눈·주유한눈의 네이버 자동차 길찾기는 [Firebase 공용 Directions 규칙](rule/FIREBASE-DIRECTIONS.md)을 따른다. 브라우저에는 공용 함수 URL만 두고 `NAVER_MAPS_API_SECRET`은 Google Secret Manager에만 저장하며, API 응답 계약과 허용 Origin을 바꿀 때 두 서비스를 함께 검증한다. <!-- SOFTM-FIREBASE-DIRECTIONS 날짜:20261026 : 공용 런타임의 비밀값·호환성 기준 연결 -->
 
 공통 계정·SNS 로그인·개인 정보 보관소 작업은 [공통 계정·사이트별 보관소 기준](projects/development/standards/COMMON-ACCOUNT-VAULT.md)과 `services/suite-platform/README.md`를 따른다. 공통 모듈·설정 등록과 각 사이트의 실제 적용·실계정 검증을 구분해서 보고한다.
+
+## Android 앱 웹 자산 배포
+
+- 티맵자동실행의 `t{versionCode}` 웹 디렉토리에는 `res/` 폴더를 복사·커밋·업로드하지 않는다. 앱 내부 자산을 웹으로 동기화할 때 `res/`를 명시적으로 제외하고, 커밋·푸시 전에 버전 디렉토리에 `res/`가 없는지 확인한다. 이 규칙을 이유로 Android 앱 소스의 리소스를 삭제하거나 다른 기존 버전 디렉토리를 일괄 정리하지 않는다. (사용자 지정: 2026-12-11)
