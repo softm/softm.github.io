@@ -2509,8 +2509,8 @@ function saveStartStopOnOff() {
                             <span data-i18n="message.noti_title" class="basic_font_large2">[긴급] 백그라운드 서비스 업데이트 오류 발생.</span><BR/>
                         </h3> -->
     <!-- SOFTM-UPDATE-DATE 날짜:20261102 : 업데이트 안내에 실제 배포 작업일 표시 -->
-    <!-- SOFTM-UPDATE-DATE 날짜:20261211 : 157 배포 작업일을 온라인과 오프라인 화면에 동일 표시 -->
-    <h3 class="black margin_left_15 margin_right_15 basic_font_large3 margin_bottom_0"><span class="material-icons basic_font_large4 " style="vertical-align: middle;">update</span> <span class="ko">업데이트</span> <span class="en">Update</span>- <b class="version">1.4.0.005</b> - [<b class="appUpdateDate_">2026-12-11</b>]</h3>
+    <!-- SOFTM-UPDATE-DATE 날짜:20261221 : 159 배포 작업일을 온라인과 오프라인 화면에 동일 표시 -->
+    <h3 class="black margin_left_15 margin_right_15 basic_font_large3 margin_bottom_0"><span class="material-icons basic_font_large4 " style="vertical-align: middle;">update</span> <span class="ko">업데이트</span> <span class="en">Update</span>- <b class="version">1.4.0.007</b> - [<b class="appUpdateDate_">2026-12-21</b>]</h3>
                         <!-- <div class="row left padding_left_15 black basic_font_medium3" style="line-height: 1.9;">
                             <li data-i18n="[html]message.noti_msg1" class="bold">현재 버전에 오류가 있어 앱이 정상적으로 동작하지 않습니다.</ㅣ><br/>
                             <li data-i18n="[html]message.noti_msg2" class="bold">다음 버전이 업데이트 되면 <span style='color:var(--softm-stop)'>삭제후</span> <span span style='color:var(--softm-start)'>재설치</span>하세요.</li>
@@ -2522,21 +2522,16 @@ function saveStartStopOnOff() {
                         <div class="row center padding_left_0 black basic_font_medium2" style="line-height: 1.9;">
 <pre class="row ko black left padding_left_5" style="line-height: 1.9;">
 <span class="basic_font_large4">★</span><b  class="basic_font_medium3"> 업데이트 되었습니다.</b>
-- 직접 등록한 집·회사 TMAP 길 안내 오류 수정
-- 해외지도 첫 실행 위치 권한 요청 및 현재 위치 표시 수정
-- 집/회사/즐겨찾기 목적지 실행 개선
-- Google Maps, Waze 자동 실행 안정성 개선
-- 차량 블루투스 자동실행 흐름 개선
-- 글로벌 내비 앱 지원 개선
+- 목적지 오버레이를 닫거나 이동할 때의 동작을 개선했습니다.
+- 화면을 반복해서 열고 닫을 때 메모리 사용량을 줄였습니다.
+- 내비게이션 자동 실행 중 앱이 종료될 수 있는 문제를 수정했습니다.
 </pre>
 <pre class="row en black left padding_left_15" style="line-height: 1.9;">
 <span class="basic_font_large4">★</span><b  class="basic_font_medium3">It has been updated.</b>
-- Fixed TMAP routing to saved Home and Work locations
-- Fixed location permission and initial position on the world map
-- Improved Home, Work, and favorite destination launch
-- Improved Google Maps and Waze auto launch
-- Improved car Bluetooth auto-launch flow
-- Improved global navigation app support
+- Fixed a crash when the overlay started repeatedly during setup.
+- Improved dragging and closing the destination overlay.
+- Reduced memory use when reopening screens.
+- Fixed crashes during automatic navigation startup.
 </pre>
                         </div>
                     </div>

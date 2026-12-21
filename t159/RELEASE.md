@@ -1,14 +1,16 @@
-# 티맵자동실행 157 · 1.4.0.005
+# 티맵자동실행 159 · 1.4.0.007
 
-- 배포 준비일: 2026-12-11
-- 직접 등록한 집·회사 TMAP 길 안내 수정
-- 해외지도 최초 위치 권한 요청 및 유효 좌표 확인
-- 위치 권한 거부 후 재허용 시 지도 화면 유지
+2026-12-21 운영 배포 준비
 
-앱 소스: f19775ae8d4a6572d76baa84fd5c51eace493d37
-GitHub 빌드: https://github.com/softm/softm.navi.poweron/actions/runs/48580370540
+- 초기 설정 중 오버레이 서비스가 연속 실행될 때 발생하는 비정상 종료 수정
+- 시작 직후 취소한 요청이 새 요청을 중단하지 않도록 처리
+- API 37 에뮬레이터에서 연속 시작 3회와 종료를 100회 반복 검증
 
-검증 APK SHA-256: e8012bfae723d6a40eb06f53423d09e5f4c7ecee80a64849b6f24bf415cc2b32
-동일 빌드 AAB SHA-256: ac2a28b038507f84c0de231081adccd7f77f85bd5efc270f645bf231a5b97168
+## 로컬 서명 빌드
 
-위 기록은 빌드 식별 정보이며 Google Play 심사 승인이나 공개 완료를 의미하지 않습니다.
+- 앱 a2d4851aafecfa3301d07c46fb089b79dfeb2ea1
+- 공통 모듈 36108866f3fa2df47dfb8b559b54f7fc312e7794
+- APK SHA-256 8583ef0d7dd8394f819df4b89658fd3371ac7d7163187df4ba7960091440d772
+- AAB SHA-256 865c69b03aa9569333b8b8713d96b2b1cdbbb196ff26404769eb383cc1cd0159
+
+Google Play 심사 및 공개 여부는 Play Console에서 확인합니다.
