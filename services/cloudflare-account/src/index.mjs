@@ -105,7 +105,15 @@ async function startOAuth(request,env,provider){
   await env.DB.prepare('INSERT INTO oauth_attempts(state_hash,provider,mode,link_uid,nonce,verifier,expires_at) VALUES(?,?,?,?,?,?,?)')
     .bind(await sha256(state),provider,mode,linkUser?.id||null,nonce,verifier,now()+300).run();
   const location=(await authorizeUrlWithPkce(provider,env,{state,nonce,verifier,redirectUri:callback})).href;
-  return redirect(location,{'Set-Cookie':cookie('oauth',state,300)});
+  const response=redirect(location,{'Set-Cookie':cookie('oauth',state,300)});
+  const connect=cookies(request)['__Host-sh_connect'];
+  if(mode==='login'&&url.searchParams.get('transport')==='homecare-android'&&PROOF.test(connect||'')){
+    response.headers.append('Set-Cookie',cookie('homecare_return',await sha256(state+':'+connect),300));
+  }
+  return response;
+}
+function connectionMatchesAndroid(jar,connect,mode){
+  return mode==='login'&&PROOF.test(connect||'')&&Boolean(jar['__Host-sh_homecare_return']);
 }
 async function finishOAuth(request,env,provider){
   providerConfig(provider,env);
@@ -157,8 +165,25 @@ async function finishOAuth(request,env,provider){
   const sessionToken=random();
   await env.DB.prepare('INSERT INTO web_sessions(token_hash,user_id,authenticated_at,expires_at) VALUES(?,?,?,?)')
     .bind(await sha256(sessionToken),uid,now(),now()+604800).run();
-  const destination=cookies(request)['__Host-sh_connect']?'/connect':'/account';
+  const jar=cookies(request),connect=jar['__Host-sh_connect'];
+  let destination=connect?'/connect':'/account';
+  const native=connectionMatchesAndroid(jar,connect,row.mode) &&
+    equal(jar['__Host-sh_homecare_return'],await sha256(state+':'+connect));
+  if(native){
+    const ctx=await context(request,env);
+    if(ctx.site==='homecare'&&ctx.origin==='https://dolbomhannun.kr'){
+      const consent=await env.DB.prepare('SELECT consent_version FROM users WHERE id=? AND disabled_at IS NULL').bind(uid).first();
+      destination='/connect?transport=homecare-android';
+      if(consent?.consent_version===CONSENT_VERSION){
+        const issued=await issueConnectCode(env,ctx,uid);
+        const fallback=encodeURIComponent(publicBase(request,env)+'/connect?manual=1');
+        destination='intent://dolbomhannun.kr/auth-callback.html#code='+issued.code+
+          '#Intent;scheme=https;package=net.softm.care.homecare;S.browser_fallback_url='+fallback+';end';
+      }
+    }
+  }
   const headers=new Headers({Location:destination,'Cache-Control':'no-store'});
+  if(native)headers.append('Set-Cookie',cookieClear('homecare_return'));
   headers.append('Set-Cookie',cookie('oauth','',0));headers.append('Set-Cookie',cookie('session',sessionToken,604800));
   return new Response(null,{status:303,headers});
 }
@@ -191,10 +216,7 @@ async function accountAPI(request,env,path){
   }
   if(path==='/api/connect/authorize'){
     if(user.consent_version!==CONSENT_VERSION)error('consent-required',403);
-    const ctx=await context(request,env),code=random();
-    await env.DB.prepare('INSERT INTO auth_codes(code_hash,user_id,site,origin,challenge,request_id,used,expires_at) VALUES(?,?,?,?,?,?,0,?)')
-      .bind(await sha256(code),user.id,ctx.site,ctx.origin,ctx.challenge,ctx.request_id,now()+60).run();
-    return json({code,site:ctx.site,origin:ctx.origin,request:ctx.request_id});
+    return json(await issueConnectCode(env,await context(request,env),user.id));
   }
   if(path==='/api/account/delete'){
     // Never delete only D1 while the corresponding Firebase account, ledger,
@@ -203,6 +225,12 @@ async function accountAPI(request,env,path){
     error('migration-not-complete',503);
   }
   error('not-found',404);
+}
+async function issueConnectCode(env,ctx,uid){
+  const code=random();
+  await env.DB.prepare('INSERT INTO auth_codes(code_hash,user_id,site,origin,challenge,request_id,used,expires_at) VALUES(?,?,?,?,?,?,0,?)')
+    .bind(await sha256(code),uid,ctx.site,ctx.origin,ctx.challenge,ctx.request_id,now()+60).run();
+  return {code,site:ctx.site,origin:ctx.origin,request:ctx.request_id};
 }
 async function registerConnect(request,env){
   const u=new URL(request.url);
@@ -215,7 +243,8 @@ async function registerConnect(request,env){
   const token=random();
   await env.DB.prepare('INSERT INTO connect_intents(token_hash,site,origin,challenge,request_id,expires_at) VALUES(?,?,?,?,?,?)')
     .bind(await sha256(token),site,origin,proof,requestId,now()+300).run();
-  return redirect(provider?'/auth/'+provider:'/connect',{'Set-Cookie':cookie('connect',token,300)});
+  const android=site==='homecare'&&origin==='https://dolbomhannun.kr'&&u.searchParams.get('transport')==='android';
+  return redirect(provider?'/auth/'+provider+(android?'?transport=homecare-android':''):'/connect',{'Set-Cookie':cookie('connect',token,300)});
 }
 async function exchangeConnect(request,env){
   const origin=request.headers.get('Origin'),body=await readJSON(request,3000);
