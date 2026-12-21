@@ -96,6 +96,23 @@ async function finishConnection(){
     location.replace(returnUrl.href);
     return;
   }
+  if((!window.opener||window.opener.closed)&&intent.site==='homecare'&&intent.origin==='https://dolbomhannun.kr'){
+    // Existing 돌봄한눈 APK accepts only #code on its verified Android App Link.
+    // Use a real cross-origin click so the system browser can open the app.
+    if(v.site!==intent.site||v.origin!==intent.origin||!/^[A-Za-z0-9_-]{43}$/.test(v.code))throw Error('잘못된 인증 응답입니다.');
+    const returnUrl=new URL('https://dolbomhannun.kr/auth-callback.html');
+    returnUrl.hash=new URLSearchParams({code:v.code}).toString();
+    const link=document.createElement('a');
+    link.className='btn primary';
+    link.href=returnUrl.href;
+    link.textContent='돌봄한눈 앱으로 돌아가기';
+    $('#connect-heading').textContent='돌봄한눈 로그인 인증 완료';
+    $('#connect-detail').textContent='1분 이내에 아래 버튼을 눌러 앱에서 로그인을 완료해 주세요.';
+    $('#connect-button').before(link);
+    $('#cancel').hidden=true;
+    connectionSent=true;
+    return;
+  }
   if(!window.opener||window.opener.closed)throw Error('가계부에서 로그인 창을 다시 열어 주세요.');
   window.opener.postMessage({type:'softm:authorization',requestId:v.request,code:v.code},v.origin);
   connectionSent=true;
