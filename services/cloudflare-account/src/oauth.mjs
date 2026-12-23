@@ -5,14 +5,14 @@ const PROVIDERS={
   kakao:{authorize:'https://kauth.kakao.com/oauth/authorize',token:'https://kauth.kakao.com/oauth/token',profile:'https://kapi.kakao.com/v2/user/me',client:'KAKAO_CLIENT_ID',secret:'KAKAO_CLIENT_SECRET'},
   naver:{authorize:'https://nid.naver.com/oauth2.0/authorize',token:'https://nid.naver.com/oauth2.0/token',profile:'https://openapi.naver.com/v1/nid/me',client:'NAVER_CLIENT_ID',secret:'NAVER_CLIENT_SECRET'}
 };
-export function providerConfig(provider,env){
+export function providerConfig(provider,env,{review=false}={}){
   const p=PROVIDERS[provider];if(!p)error('unsupported-provider',404);
-  if(provider==='naver'&&env.NAVER_PUBLIC_ENABLED!=='true')error('provider-not-public',503);
+  if(provider==='naver'&&env.NAVER_PUBLIC_ENABLED!=='true'&&!review)error('provider-not-public',503);
   if(!env[p.client]||!env[p.secret])error('provider-not-configured',503);
   return {...p,clientId:env[p.client],clientSecret:env[p.secret]};
 }
-export function authorizeUrl(provider,env,{state,nonce,verifier,redirectUri}){
-  const p=providerConfig(provider,env),u=new URL(p.authorize);
+export function authorizeUrl(provider,env,{state,nonce,verifier,redirectUri,review=false}){
+  const p=providerConfig(provider,env,{review}),u=new URL(p.authorize);
   u.searchParams.set('client_id',p.clientId);u.searchParams.set('response_type','code');
   u.searchParams.set('redirect_uri',redirectUri);u.searchParams.set('state',state);
   if(provider==='google'){u.searchParams.set('scope','openid profile');u.searchParams.set('nonce',nonce);u.searchParams.set('code_challenge_method','S256');}
@@ -44,8 +44,8 @@ async function verifyGoogleIdToken(token,{audience,nonce}){
   if(!okay)error('invalid-id-token',401);
   return claims.sub;
 }
-export async function exchangeProfile(provider,env,{code,state,verifier,nonce,redirectUri}){
-  const p=providerConfig(provider,env);
+export async function exchangeProfile(provider,env,{code,state,verifier,nonce,redirectUri,review=false}){
+  const p=providerConfig(provider,env,{review});
   const body=new URLSearchParams({grant_type:'authorization_code',client_id:p.clientId,client_secret:p.clientSecret,code,redirect_uri:redirectUri});
   if(provider==='google')body.set('code_verifier',verifier);
   if(provider==='naver')body.set('state',state);

@@ -93,9 +93,34 @@ async function context(request,env){
   validSite(env,row.site,row.origin);return row;
 }
 function providerIds(env){return ['google','kakao','naver'].filter(p=>p!=='naver'||env.NAVER_PUBLIC_ENABLED==='true');}
-async function startOAuth(request,env,provider){
-  const cfg=providerConfig(provider,env);void cfg;
-  const url=new URL(request.url);const mode=url.searchParams.get('mode')==='link'?'link':'login';
+function reviewConfigured(env){
+  return /^[a-f0-9]{64}$/.test(env.NAVER_REVIEW_CODE_HASH||'')&&!!(env.NAVER_CLIENT_ID&&env.NAVER_CLIENT_SECRET);
+}
+async function reviewContext(request,env){
+  if(!reviewConfigured(env))error('review-not-configured',503);
+  const ctx=await context(request,env);
+  if(ctx.site!=='homecare'||ctx.origin!=='https://dolbomhannun.kr')error('review-site-not-allowed',403);
+  return cookies(request)['__Host-sh_connect'];
+}
+function reviewPage(){
+  return new Response('<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>돌봄한눈 네이버 로그인 검수</title><body style="font:16px system-ui;max-width:420px;margin:64px auto;padding:24px"><h1>돌봄한눈</h1><h2>네이버 로그인 검수</h2><p>등록된 테스터만 사용할 수 있습니다.</p><form method="post" action="/review/naver"><label>검수 인증 코드 <input name="code" type="password" required maxlength="128" autocomplete="off"></label><p><button type="submit" style="background:#03c75a;color:white;border:0;padding:14px 24px;border-radius:8px">네이버 로그인</button></p></form><p>일반 사용자 로그인은 승인 대기 중입니다.</p></body></html>',{headers:{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"}});
+}
+async function reviewStart(request,env){
+  const connect=await reviewContext(request,env);
+  if(request.method==='GET')return reviewPage();
+  if(request.method!=='POST')error('method-not-allowed',405);
+  sameOrigin(request);
+  await rateLimit(request,env,'naver-review',5);
+  if(!request.headers.get('Content-Type')?.startsWith('application/x-www-form-urlencoded'))error('invalid-review-code',403);
+  const body=await request.text();if(body.length>512)error('invalid-review-code',403);
+  const code=new URLSearchParams(body).get('code')||'';
+  if(code.length<16||code.length>128||!equal(await sha256(code),env.NAVER_REVIEW_CODE_HASH))error('invalid-review-code',403);
+  return startOAuth(request,env,'naver',connect);
+}
+async function startOAuth(request,env,provider,reviewConnect=null){
+  const review=Boolean(reviewConnect);
+  const cfg=providerConfig(provider,env,{review});void cfg;
+  const url=new URL(request.url);const mode=review?'naver-review':url.searchParams.get('mode')==='link'?'link':'login';
   let linkUser=null;
   if(mode==='link'){
     linkUser=await requireSession(request,env);
@@ -103,8 +128,8 @@ async function startOAuth(request,env,provider){
   }
   const state=random(),nonce=random(),verifier=random(),callback=publicBase(request,env)+'/auth/callback/'+provider;
   await env.DB.prepare('INSERT INTO oauth_attempts(state_hash,provider,mode,link_uid,nonce,verifier,expires_at) VALUES(?,?,?,?,?,?,?)')
-    .bind(await sha256(state),provider,mode,linkUser?.id||null,nonce,verifier,now()+300).run();
-  const location=(await authorizeUrlWithPkce(provider,env,{state,nonce,verifier,redirectUri:callback})).href;
+    .bind(await sha256(state),provider,mode,review?await sha256(reviewConnect):linkUser?.id||null,nonce,verifier,now()+300).run();
+  const location=(await authorizeUrlWithPkce(provider,env,{state,nonce,verifier,redirectUri:callback,review})).href;
   const response=redirect(location,{'Set-Cookie':cookie('oauth',state,300)});
   const connect=cookies(request)['__Host-sh_connect'];
   if(mode==='login'&&url.searchParams.get('transport')==='homecare-android'&&PROOF.test(connect||'')){
@@ -116,14 +141,19 @@ function connectionMatchesAndroid(jar,connect,mode){
   return mode==='login'&&PROOF.test(connect||'')&&Boolean(jar['__Host-sh_homecare_return']);
 }
 async function finishOAuth(request,env,provider){
-  providerConfig(provider,env);
   const u=new URL(request.url),state=u.searchParams.get('state'),code=u.searchParams.get('code');
   const saved=cookies(request)['__Host-sh_oauth'];
   if(!state||!saved||!PROOF.test(state)||!equal(state,saved))error('oauth-state-invalid',401);
   const row=await env.DB.prepare('DELETE FROM oauth_attempts WHERE state_hash=? AND provider=? AND expires_at>? RETURNING provider,mode,link_uid,nonce,verifier')
     .bind(await sha256(state),provider,now()).first();
   if(!row||!code||code.length>2048||u.searchParams.get('error'))error('oauth-cancelled-or-expired',401);
-  const profile=await exchangeProfile(provider,env,{code,state,verifier:row.verifier,nonce:row.nonce,redirectUri:publicBase(request,env)+'/auth/callback/'+provider});
+  const review=provider==='naver'&&row.mode==='naver-review';
+  if(review){
+    const connect=await reviewContext(request,env);
+    if(!equal(row.link_uid,await sha256(connect)))error('review-context-invalid',403);
+  }
+  providerConfig(provider,env,{review});
+  const profile=await exchangeProfile(provider,env,{code,state,verifier:row.verifier,nonce:row.nonce,redirectUri:publicBase(request,env)+'/auth/callback/'+provider,review});
   const digest=await identityHash(provider,profile.subject);
   const existing=await env.DB.prepare('SELECT user_id FROM identities WHERE subject_hash=?').bind(digest).first();
   let uid;
@@ -238,13 +268,15 @@ async function registerConnect(request,env){
   const proof=u.searchParams.get('challenge'),requestId=u.searchParams.get('request');
   const provider=u.searchParams.get('provider');
   validSite(env,site,origin);
-  if(provider!==null)providerConfig(provider,env);
+  const review=provider==='naver'&&u.searchParams.get('review')==='1';
+  if(review){if(!reviewConfigured(env)||site!=='homecare'||origin!=='https://dolbomhannun.kr'||u.searchParams.has('transport'))error('review-not-allowed',403);}
+  else if(provider!==null)providerConfig(provider,env);
   if(!PROOF.test(proof||'')||!PROOF.test(requestId||''))error('invalid-connect-request',400);
   const token=random();
   await env.DB.prepare('INSERT INTO connect_intents(token_hash,site,origin,challenge,request_id,expires_at) VALUES(?,?,?,?,?,?)')
     .bind(await sha256(token),site,origin,proof,requestId,now()+300).run();
   const android=site==='homecare'&&origin==='https://dolbomhannun.kr'&&u.searchParams.get('transport')==='android';
-  return redirect(provider?'/auth/'+provider+(android?'?transport=homecare-android':''):'/connect',{'Set-Cookie':cookie('connect',token,300)});
+  return redirect(review?'/review/naver':provider?'/auth/'+provider+(android?'?transport=homecare-android':''):'/connect',{'Set-Cookie':cookie('connect',token,300)});
 }
 async function exchangeConnect(request,env){
   const origin=request.headers.get('Origin'),body=await readJSON(request,3000);
@@ -376,6 +408,7 @@ async function route(request,env){
         naver:env.NAVER_PUBLIC_ENABLED==='true'&&!!(env.NAVER_CLIENT_ID&&env.NAVER_CLIENT_SECRET)
       },
       naverPublic:env.NAVER_PUBLIC_ENABLED==='true',
+      naverReviewConfigured:reviewConfigured(env),
       features:{gagyebuLedger:false}});
   }
   if(path==='/client.js')return new Response(clientScript,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -384,6 +417,7 @@ async function route(request,env){
     await rateLimit(request,env,'connect',20);
     return registerConnect(request,env);
   }
+  if(path==='/review/naver')return reviewStart(request,env);
   if(path.startsWith('/auth/callback/')&&request.method==='GET'){
     const provider=path.split('/')[3];return finishOAuth(request,env,provider);
   }
