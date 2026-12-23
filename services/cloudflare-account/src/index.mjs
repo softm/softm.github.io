@@ -194,6 +194,17 @@ async function finishOAuth(request,env,provider){
     if(nextName||nextPhoto)await env.DB.prepare("UPDATE users SET display_name=CASE WHEN ?='' THEN display_name ELSE ? END, avatar_url=CASE WHEN ?='' THEN avatar_url ELSE ? END WHERE id=?")
       .bind(nextName,nextName,nextPhoto,nextPhoto,uid).run();
   }
+  // Preserve the existing shared display profile; the signup hint is separate,
+  // short-lived, and only captured for a verified homecare Naver OAuth flow.
+  if(provider==='naver'&&row.mode!=='link'){
+    let ctx=null;try{ctx=await context(request,env);}catch{}
+    if(ctx?.site==='homecare'&&ctx.origin==='https://dolbomhannun.kr'){
+      if(profile.verifiedNaverName){
+        await env.DB.prepare('INSERT INTO naver_signup_names(user_id,name,expires_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET name=excluded.name,expires_at=excluded.expires_at')
+          .bind(uid,profile.verifiedNaverName,now()+600).run();
+      }else await env.DB.prepare('DELETE FROM naver_signup_names WHERE user_id=?').bind(uid).run();
+    }
+  }
   const sessionToken=random();
   await env.DB.prepare('INSERT INTO web_sessions(token_hash,user_id,authenticated_at,expires_at) VALUES(?,?,?,?)')
     .bind(await sha256(sessionToken),uid,now(),now()+604800).run();
@@ -470,6 +481,13 @@ async function route(request,env){
   if(path==='/api/apps/homecare/session'){
     if(request.method!=='GET')error('method-not-allowed',405);
     const uid=await requireApp(request,env,'homecare');
+    // Opt-in to the minimal name hint; only a sole Naver identity qualifies.
+    // Other providers, linked accounts and normal identity-only lookups remain unchanged.
+    if(url.searchParams.get('naverSignup')==='1'){
+      const hint=await env.DB.prepare("SELECT n.name FROM naver_signup_names n WHERE n.user_id=? AND n.expires_at>? AND EXISTS(SELECT 1 FROM identities i WHERE i.user_id=n.user_id AND i.provider='naver') AND NOT EXISTS(SELECT 1 FROM identities i WHERE i.user_id=n.user_id AND i.provider<>'naver')")
+        .bind(uid,now()).first();
+      if(hint?.name)return json({uid,site:'homecare',naverSignupName:hint.name});
+    }
     return json({uid,site:'homecare'});
   }
   /** SOFTM-HOMECARE-INSTITUTION END */
@@ -510,7 +528,7 @@ export default {
   },
   async scheduled(event,env){
     const t=now();
-    for(const table of ['oauth_attempts','connect_intents','auth_codes','app_sessions','web_sessions','request_buckets']){
+    for(const table of ['oauth_attempts','connect_intents','auth_codes','app_sessions','web_sessions','request_buckets','naver_signup_names']){
       await env.DB.prepare('DELETE FROM '+table+' WHERE expires_at<?').bind(t).run();
     }
   }
