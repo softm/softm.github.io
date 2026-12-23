@@ -76,3 +76,11 @@ CREATE TABLE IF NOT EXISTS request_buckets (
 );
 CREATE INDEX IF NOT EXISTS ix_request_buckets_exp ON request_buckets(expires_at);
 
+
+-- Temporary name hint from a verified Naver response for homecare onboarding only.
+CREATE TABLE IF NOT EXISTS naver_signup_names (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_naver_signup_names_exp ON naver_signup_names(expires_at);
