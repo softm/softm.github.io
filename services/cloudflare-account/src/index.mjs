@@ -483,7 +483,7 @@ async function route(request,env){
     const uid=await requireApp(request,env,'homecare');
     // Opt-in to the minimal name hint; only a sole Naver identity qualifies.
     // Other providers, linked accounts and normal identity-only lookups remain unchanged.
-    if(url.searchParams.get('naverSignup')==='1'){
+    if(request.headers.get('X-Homecare-Naver-Signup')==='1'){
       const hint=await env.DB.prepare("SELECT n.name FROM naver_signup_names n WHERE n.user_id=? AND n.expires_at>? AND EXISTS(SELECT 1 FROM identities i WHERE i.user_id=n.user_id AND i.provider='naver') AND NOT EXISTS(SELECT 1 FROM identities i WHERE i.user_id=n.user_id AND i.provider<>'naver')")
         .bind(uid,now()).first();
       if(hint?.name)return json({uid,site:'homecare',naverSignupName:hint.name});
