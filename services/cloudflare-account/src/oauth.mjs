@@ -66,5 +66,5 @@ export async function exchangeProfile(provider,env,{code,state,verifier,nonce,re
     subject=profile.response?.id;name=profile.response?.nickname||profile.response?.name;photo=profile.response?.profile_image;
   }
   if(typeof subject!=='string'||!subject||subject.length>256)error('invalid-provider-id',401);
-  return {subject,name:safeText(name),photo:safeImage(photo)};
+  return {subject,name:safeText(name),photo:safeImage(photo),...(provider==='naver'?{verifiedNaverName:safeText(profile.response?.name)}:{})};
 }
