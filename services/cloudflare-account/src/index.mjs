@@ -109,7 +109,9 @@ async function reviewStart(request,env){
   const connect=await reviewContext(request,env);
   if(request.method==='GET')return reviewPage();
   if(request.method!=='POST')error('method-not-allowed',405);
-  sameOrigin(request);
+  // Referrer-Policy: no-referrer can cause a same-origin HTML form to send Origin: null.
+  // Browser-provided Fetch Metadata must independently establish same-origin in that case.
+  if(!(request.headers.get('Origin')==='null'&&request.headers.get('Sec-Fetch-Site')==='same-origin'))sameOrigin(request);
   await rateLimit(request,env,'naver-review',5);
   if(!request.headers.get('Content-Type')?.startsWith('application/x-www-form-urlencoded'))error('invalid-review-code',403);
   const body=await request.text();if(body.length>512)error('invalid-review-code',403);
