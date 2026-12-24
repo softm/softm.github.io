@@ -18,6 +18,7 @@ const DEFAULT_SITES={
   tojihannun:{name:'토지한눈',origins:['https://tojihannun.designboard.net','https://softm.github.io']},
   tojiiyonghannun:{name:'토지이용한눈',origins:['https://tojiiyonghannun.designboard.net']},
   homecare:{name:'돌봄한눈',origins:['https://dolbomhannun.kr','https://homecare.designboard.net','https://softm.github.io']},
+  huyanghannun:{name:'휴양림한눈',origins:['https://huyanghannun.softm.net']},
   bizhannun:{name:'사업자한눈',origins:['https://softm.github.io']},
   norn:{name:'노른',origins:['https://norn.designboard.net','https://softm.github.io']},
   seolgyehaeyo:{name:'설계해요',origins:['https://seolgyehaeyo.softm.chatgpt.site','https://softm.github.io']},

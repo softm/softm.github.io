@@ -31,6 +31,10 @@ const SITES=Object.freeze({
     name:'음식한눈',
     accountTarget:'.site-header .header-nav, .site-header .header-inner, .site-header'
   },
+  huyanghannun:{
+    name:'휴양림한눈',
+    accountTarget:'#forest-pilot .hn-header, .site-header .header-actions'
+  },
   homecare:{
     name:'돌봄한눈',
     accountTarget:'.stitch-app-header, .head-row, .page-head',
@@ -41,7 +45,7 @@ const SITES=Object.freeze({
 function mount(){
   const settings=SITES[siteId];
   if(!settings||location.protocol==='file:'||location.hostname==='appassets.androidplatform.net')return;
-  if(new URL(location.href).searchParams.get('legacyAccount')==='1'){
+  if(siteId!=='huyanghannun'&&new URL(location.href).searchParams.get('legacyAccount')==='1'){
     // Explicit recovery of old encrypted backups; never silently merge UID or data.
     import('./boot.mjs?site='+encodeURIComponent(siteId)+'&v=20261029-account-1')
       .catch(()=>console.warn('이전 보관소 화면을 불러올 수 없습니다.'));
@@ -49,7 +53,7 @@ function mount(){
   }
   const account=createAccountContext({
     siteId,
-    sdkLoader:()=>import('./cloudflare-site-sdk.mjs?v=20261117-hannun-rollout-1'),
+    sdkLoader:()=>import('./cloudflare-site-sdk.mjs?v=20261224-huyang-account-1'),
     accountPageUrl:'https://softm-hannun-account.softm.workers.dev/account',
     legacyVaultUrl:settings.legacyVaultUrl
   });

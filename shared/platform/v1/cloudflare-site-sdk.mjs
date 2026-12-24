@@ -11,7 +11,8 @@ const ENABLED_SITES = new Set([
   'hydrogenstation',
   'foodhannun',
   'matjiphannun',
-  'homecare'
+  'homecare',
+  'huyanghannun'
 ]);
 
 export function createSiteClient({siteId}={}) {
