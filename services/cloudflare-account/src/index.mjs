@@ -7,7 +7,7 @@ const DEFAULT_SITES={
   geuriumpoetry:{name:'그리움과 시',origins:['https://softm.github.io']},
   weatherhannun:{name:'날씨한눈',origins:['https://softm.github.io']},
   juyuhannun:{name:'주유한눈',origins:['https://softm.github.io']},
-  evchargingstation:{name:'충전한눈',origins:['https://softm.github.io']},
+  evchargingstation:{name:'충전한눈',origins:['https://softm.github.io','https://ev.softm.net']},
   hydrogenstation:{name:'수소충전한눈',origins:['https://softm.github.io']},
   foodhannun:{name:'음식한눈',origins:['https://softm.github.io']},
   matjiphannun:{name:'맛집한눈',origins:['https://softm.github.io','https://appassets.androidplatform.net']},
