@@ -55,7 +55,7 @@ async function finishConnection(){
     location.replace(returnUrl.href);
     return;
   }
-  if((!window.opener||window.opener.closed)&&intent.site==='weatherhannun'&&intent.origin==='https://softm.github.io'){
+  if((!window.opener||window.opener.closed)&&intent.site==='weatherhannun'&&['https://softm.github.io','https://weather.softm.net'].includes(intent.origin)){
     // Android uses the system browser; never perform OAuth inside an embedded WebView.
     // The one-time code is PKCE-bound and travels only in the URL fragment.
     const returnUrl=new URL('https://softm.github.io/account/android/weatherhannun/');
