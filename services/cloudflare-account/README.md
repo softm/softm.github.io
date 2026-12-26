@@ -70,3 +70,6 @@ Cloudflare Workers + D1 배포 및 Google OAuth 실제 로그인 검증 완료. 
 <!-- SOFTM-HOMECARE-INSTITUTION END -->
 
 날씨한눈은 `https://weather.softm.net` 및 기존 `https://softm.github.io`의 Origin을 모두 허용한다. Android 시스템 브라우저 복귀는 기존 고정 콜백을 사용하며 PKCE 코드는 요청의 정확한 Origin과 site에 결합한다. `SITE_ORIGINS_JSON`을 별도 설정한 환경에서도 두 Origin을 유지한다.
+
+### 날씨한눈 SNS 선택
+공통 메뉴의 unifiedLogin 옵션은 로그인과 가입을 한 버튼으로 표시한다. 날씨한눈의 새 연결에서는 기존 공통 세션이 있어도 SNS 선택부터 시작한다. 선택한 OAuth 요청과 같은 연결 및 새 세션에서만 자동 복귀한다. Google은 계정 선택을 요청한다. 로그아웃은 기존 사이트별 세션만 해제한다. 신규 회원 약관 및 기존 회원 식별, 다른 서비스의 세션은 유지한다.
