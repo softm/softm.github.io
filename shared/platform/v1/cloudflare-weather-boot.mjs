@@ -1,6 +1,6 @@
 // WeatherHannun Cloudflare account entrypoint. Do not load Firebase by default.
 import {createAccountContext} from './site-account.mjs?v=20261113-weather-android-browser-1';
-import {mountSiteAccount} from './account-menu.mjs?v=20261112-header-slot-1';
+import {mountSiteAccount} from './account-menu.mjs?v=20261226-sns-choice-1';
 
 const siteId=new URL(import.meta.url).searchParams.get('site');
 function mount(){
@@ -22,7 +22,7 @@ function mount(){
   // Cloudflare's encrypted item API has a different backup schema. Until a
   // verified migration is implemented, don't mount the Firebase vault against
   // the new UID or silently overwrite backups.
-  const ui=mountSiteAccount({siteId,name:'날씨한눈',account,
+  const ui=mountSiteAccount({siteId,unifiedLogin:true,name:'날씨한눈',account,
     accountTarget:'#siteAccountSlot, .topbar .topbar-actions, .topbar',vault:null});
   window.SoftmAccounts ||= new Map();
   window.SoftmAccounts.set(siteId,account);

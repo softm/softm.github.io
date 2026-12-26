@@ -132,9 +132,17 @@ async function startOAuth(request,env,provider,reviewConnect=null){
   const state=random(),nonce=random(),verifier=random(),callback=publicBase(request,env)+'/auth/callback/'+provider;
   await env.DB.prepare('INSERT INTO oauth_attempts(state_hash,provider,mode,link_uid,nonce,verifier,expires_at) VALUES(?,?,?,?,?,?,?)')
     .bind(await sha256(state),provider,mode,review?await sha256(reviewConnect):linkUser?.id||null,nonce,verifier,now()+300).run();
-  const location=(await authorizeUrlWithPkce(provider,env,{state,nonce,verifier,redirectUri:callback,review})).href;
+  const authUrl=await authorizeUrlWithPkce(provider,env,{state,nonce,verifier,redirectUri:callback,review});
+  const choosing=mode==='login'&&url.searchParams.get('choose')==='weatherhannun';
+  if(choosing){
+    const ctx=await context(request,env);
+    if(ctx.site!=='weatherhannun')error('invalid-connect-request',403);
+    if(provider==='google')authUrl.searchParams.set('prompt','select_account');
+  }
+  const location=authUrl.href;
   const response=redirect(location,{'Set-Cookie':cookie('oauth',state,300)});
   const connect=cookies(request)['__Host-sh_connect'];
+  if(choosing)response.headers.append('Set-Cookie',cookie('weather_flow',await sha256(state+':'+connect),300));
   if(mode==='login'&&url.searchParams.get('transport')==='homecare-android'&&PROOF.test(connect||'')){
     response.headers.append('Set-Cookie',cookie('homecare_return',await sha256(state+':'+connect),300));
   }
@@ -227,6 +235,12 @@ async function finishOAuth(request,env,provider){
     }
   }
   const headers=new Headers({Location:destination,'Cache-Control':'no-store'});
+  if(row.mode==='login'&&connect&&jar['__Host-sh_weather_flow']){
+    if(equal(jar['__Host-sh_weather_flow'],await sha256(state+':'+connect))){
+      headers.append('Set-Cookie',cookie('weather_selected',await sha256(sessionToken+':'+connect),300));
+    }
+    headers.append('Set-Cookie',cookieClear('weather_flow'));
+  }
   if(native)headers.append('Set-Cookie',cookieClear('homecare_return'));
   headers.append('Set-Cookie',cookie('oauth','',0));headers.append('Set-Cookie',cookie('session',sessionToken,604800));
   return new Response(null,{status:303,headers});
@@ -242,7 +256,12 @@ async function accountAPI(request,env,path){
   if(path==='/api/me'&&request.method==='GET')return me(request,env);
   if(path==='/api/connect/info'&&request.method==='GET'){
     const ctx=await context(request,env);
-    return json({site:ctx.site,origin:ctx.origin,name:validSite(env,ctx.site,ctx.origin).name});
+    const info={site:ctx.site,origin:ctx.origin,name:validSite(env,ctx.site,ctx.origin).name};
+    if(ctx.site==='weatherhannun'){
+      const jar=cookies(request),token=jar['__Host-sh_session'];
+      info.chooseProvider=!token||!equal(jar['__Host-sh_weather_selected']||'',await sha256(token+':'+jar['__Host-sh_connect']));
+    }
+    return json(info);
   }
   if(request.method!=='POST')error('method-not-allowed',405);
   sameOrigin(request);
