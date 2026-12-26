@@ -128,7 +128,7 @@ async function finishConnection(){
   window.opener.postMessage({type:'softm:authorization',requestId:v.request,code:v.code},v.origin);
   connectionSent=true;
   $('#connect-heading').textContent='연결 요청을 전달했습니다';
-  $('#connect-detail').textContent='가계부로 돌아가고 있습니다.';
+  $('#connect-detail').textContent=intent.name+' 서비스로 돌아가고 있습니다.';
   setTimeout(()=>window.close(),1100);
  }catch(e){
   $('#connect-heading').textContent='자동 로그인을 완료하지 못했습니다';
@@ -138,6 +138,15 @@ async function finishConnection(){
  }finally{autoConnecting=false;}
 }
 async function refresh(){
+ if(SITE&&!intent)return;
+ if(SITE&&intent.chooseProvider){
+  $('#login').hidden=false;
+  $('#profile').hidden=$('#terms').hidden=$('#connect').hidden=true;
+  $('#login h2').textContent='날씨한눈 로그인 · 회원가입';
+  $('.heading').textContent='SNS 계정을 선택하세요';
+  $('.heading + p').textContent='처음 이용하시면 인증 후 약관 동의를 거쳐 가입합니다.';
+  return;
+ }
  const result=await call('/api/me');user=result.user;
  const member=!!user&&user.consentVersion==='2026-11-11';
  $('#login').hidden=!!user;
@@ -170,7 +179,7 @@ async function init(){
  for(const b of document.querySelectorAll('[data-provider]')){
   const id=b.dataset.provider;
   if(!health.providers?.[id]){b.disabled=true;b.textContent=({google:'Google',kakao:'카카오',naver:'네이버'}[id])+(id==='naver'&&!health.naverPublic?' · 승인 대기':' · 연결 준비 중');}
-  else b.addEventListener('click',()=>location.assign('/auth/'+id));
+  else b.addEventListener('click',()=>location.assign('/auth/'+id+(intent?.site==='weatherhannun'?'?choose=weatherhannun':'')));
  }
  if(health.registrationLocked)status('기존 계정 이전 검증 중입니다. 등록되지 않은 새 계정은 아직 이용할 수 없습니다.');
  action($('#logout'),async()=>{await call('/api/logout','POST',{});await refresh();status('로그아웃했습니다.');});
