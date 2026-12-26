@@ -90,7 +90,8 @@ async function run(){
   check(await result('/api/apps/weatherhannun/items?limit=101',{headers:appHeader(access)}),400,'invalid pagination size');
   const decrypted=await unseal(JSON.parse(r.body.payload),'sample-password-123',uid+'/weatherhannun/favorite');
   assert.equal(decrypted.message,'test only');
-  check(await result('/api/apps/gagyebu/items/favorite',{headers:appHeader(access)}),401,'site-scoped bearer not valid for another app');
+  check(await result('/api/apps/gagyebu/items/favorite',{headers:appHeader(access)}),403,'weather custom origin not allowed for another app');
+  check(await result('/api/apps/gagyebu/items/favorite',{headers:{Origin:'https://softm.github.io',Authorization:'Bearer '+access}}),401,'site-scoped bearer not valid for another app even with its allowed origin');
   check(await result('/api/apps/weatherhannun/items/favorite',{headers:{Origin:'https://evil.example',Authorization:'Bearer '+access}}),403,'origin isolation');
   check(await result('/api/account/delete',{method:'POST',headers:{Cookie:sessionCookie,Origin:host,'Content-Type':'application/json'},body:'{"confirmation":"회원탈퇴"}'}),503,'delete locked');
   check(await result('/api/apps/weatherhannun/logout',{method:'POST',headers:appHeader(access)}),200,'app logout');
