@@ -68,3 +68,5 @@ Cloudflare Workers + D1 배포 및 Google OAuth 실제 로그인 검증 완료. 
 
 배포 환경에 `SITE_ORIGINS_JSON`을 설정했다면 기본 목록을 대체하므로 `homecare` 항목에 `https://homecare.designboard.net`과 실제 사용하는 `https://softm.github.io` Origin이 포함됐는지 먼저 확인한다. 누락된 상태에서는 기관 포털 로그인과 기관 Worker의 세션 검증이 모두 거부된다.
 <!-- SOFTM-HOMECARE-INSTITUTION END -->
+
+날씨한눈은 `https://weather.softm.net` 및 기존 `https://softm.github.io`의 Origin을 모두 허용한다. Android 시스템 브라우저 복귀는 기존 고정 콜백을 사용하며 PKCE 코드는 요청의 정확한 Origin과 site에 결합한다. `SITE_ORIGINS_JSON`을 별도 설정한 환경에서도 두 Origin을 유지한다.
