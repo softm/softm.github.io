@@ -38,7 +38,7 @@ function attachStyles(root) {
   root.prepend(link);
 }
 
-export function mountSiteAccount({siteId, name = '이 서비스', target = 'header', accountTarget, account, vault} = {}) {
+export function mountSiteAccount({siteId, name = '이 서비스', target = 'header', accountTarget, account, vault, unifiedLogin=false} = {}) {
   if (!account || typeof account.subscribe !== 'function') throw new TypeError('계정 연결이 필요합니다.');
   const host = document.createElement('softm-site-account');
   host.dataset.site = siteId;
@@ -88,7 +88,12 @@ export function mountSiteAccount({siteId, name = '이 서비스', target = 'head
     root.querySelector('.dot').hidden = !view.signedIn;
     $('account-name').textContent = view.displayName;
     ui.querySelector('.subtitle').textContent = restoring ? '로그인 상태를 확인하고 있습니다.' : view.subtitle;
-    $('login').hidden = $('signup').hidden = view.signedIn;
+    $('login').hidden = view.signedIn;
+    $('signup').hidden = unifiedLogin || view.signedIn;
+    if(unifiedLogin){
+      $('login').textContent='로그인 · 회원가입';
+      if(!restoring&&!view.signedIn)ui.querySelector('.subtitle').textContent='SNS 계정으로 시작하세요.';
+    }
     $('manage').hidden = $('logout').hidden = !view.signedIn;
     $('manage').href = account.accountPageUrl || 'https://softm.github.io/account/';
     $('withdraw-group').hidden = !view.signedIn || Boolean(account.accountPageUrl);
