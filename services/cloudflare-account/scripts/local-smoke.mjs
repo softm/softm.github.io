@@ -10,7 +10,7 @@ import {setTimeout as sleep} from 'node:timers/promises';
 import {seal,unseal} from '../../../shared/platform/v1/crypto.mjs';
 const dir=resolve(fileURLToPath(new URL('..',import.meta.url)));
 const wrangler=join(dir,'node_modules','.bin','wrangler');
-const host='http://127.0.0.1:8795',appOrigin='https://softm.github.io';
+const host='http://127.0.0.1:8795',appOrigin='https://weather.softm.net';
 const uid='firebase_example_uid_001';
 const token=randomBytes(32).toString('base64url');
 const shahex=x=>createHash('sha256').update(x).digest('hex');
@@ -50,10 +50,17 @@ async function run(){
   const target=new URL('/connect',host);
   target.searchParams.set('site','weatherhannun');target.searchParams.set('origin',appOrigin);
   target.searchParams.set('challenge',challenge);target.searchParams.set('request',req);
+  // The limiter uses fixed minute buckets; do not begin near a bucket boundary.
+  const remaining=60000-(Date.now()%60000);
+  if(remaining<10000)await sleep(remaining+100);
   const begin=await request(target.pathname+target.search);
   assert.equal(begin.status,303);assert.equal(begin.headers.get('location'),'/connect');
   const match=(begin.headers.get('set-cookie')||'').match(/__Host-sh_connect=[A-Za-z0-9_-]{43}/);
   assert.ok(match,'connect cookie');const connectCookie=match[0];
+  // Exercise the remaining 19 allowed connections immediately, before the other smoke checks.
+  for(let i=0;i<19;i++){const allowed=await request(target.pathname+target.search);assert.equal(allowed.status,303,'allowed connection attempt '+i);}
+  const limited=await request(target.pathname+target.search);
+  assert.equal(limited.status,429,'central per-IP connection limit must stop excess requests');
   r=await result('/api/connect/info',{headers:{Cookie:connectCookie}});check(r,200,'connect target');assert.equal(r.body.site,'weatherhannun');
   r=await result('/api/connect/authorize',{method:'POST',headers:{Cookie:connectCookie+'; '+sessionCookie,Origin:host,'Content-Type':'application/json'},body:'{}'});
   check(r,200,'site authorization');assert.equal(r.body.request,req);
@@ -89,10 +96,6 @@ async function run(){
   check(await result('/api/apps/weatherhannun/logout',{method:'POST',headers:appHeader(access)}),200,'app logout');
   check(await result('/api/apps/weatherhannun/items/favorite',{headers:appHeader(access)}),401,'revoked app session');
 
-  // Gagyebu ledger tests run in services/gagyebu-api, not the identity Worker.
-  for(let i=0;i<19;i++){const allowed=await request(target.pathname+target.search);assert.equal(allowed.status,303,'allowed connection attempt '+i);}
-  const limited=await request(target.pathname+target.search);
-  assert.equal(limited.status,429,'central per-IP connection limit must stop excess requests');
   console.log('PASS local D1: health, login session, allowlisted origin, PKCE, replay, AES-GCM, revision lock, pagination, logout, deletion lock, rate limiting');
 }
 try{await run();}catch(e){console.error(e.stack||String(e));console.error('Wrangler output:',log.slice(-4000));process.exitCode=1;}
