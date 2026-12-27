@@ -9,11 +9,12 @@ test('forest QA account: isolated login, encrypted sync, expiry and revocation',
  const sql=new DatabaseSync(':memory:');
  sql.exec(readFileSync(new URL('../account-schema.sql',import.meta.url),'utf8'));
  const DB={prepare:q=>({bind:(...args)=>({first:()=>sql.prepare(q).get(...args),run:()=>({meta:sql.prepare(q).run(...args)})})})};
- const password=random(),env={DB,FOREST_TEST_KEY_SHA256:await sha256(password)},origin='https://huyanghannun.softm.net';
+ const password=random(),env={DB,FOREST_TEST_KEY_SHA256:await sha256(JSON.stringify(["forest-review",password]))},origin='https://huyanghannun.softm.net';
  const baseUrl='https://softm-hannun-account.softm.workers.dev',siteId='huyanghannun';
  const login=(pw,from=origin,extra={})=>worker.fetch(new Request(baseUrl+'/api/apps/huyanghannun/test-session',{method:'POST',headers:{Origin:from,'Content-Type':'application/json'},body:JSON.stringify({username:'forest-review',password:pw,...extra})}),env);
  assert.equal((await login(password,'https://dolbomhannun.kr')).status,403);
  assert.equal((await login(random())).status,401);
+ assert.equal((await login(password,origin,{username:'other'})).status,401);
  assert.equal(sql.prepare('SELECT count(*) n FROM users').get().n,0);
  const x=await login(password,origin,{uid:'someone-else',site:'homecare'});
  assert.equal(x.status,200);assert.equal(x.headers.get('Set-Cookie'),null);
