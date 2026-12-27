@@ -347,8 +347,8 @@ async function forestTestSession(request,env){
   if(!/^[a-f0-9]{64}$/.test(env.FOREST_TEST_KEY_SHA256||''))error('not-found',404);
   await rateLimit(request,env,'forest-test-login',10);
   const data=await readJSON(request,512);
-  if(data?.username!=='forest-review'||typeof data.password!=='string'||!PROOF.test(data.password)||
-     !equal(await sha256(data.password),env.FOREST_TEST_KEY_SHA256))error('invalid-login',401);
+  if(typeof data?.username!=='string'||!data.username.trim()||typeof data.password!=='string'||!PROOF.test(data.password)||
+     !equal(await sha256(JSON.stringify([data.username.trim().toLowerCase(),data.password])),env.FOREST_TEST_KEY_SHA256))error('invalid-login',401);
   const t=now(),token=random();
   await env.DB.prepare("INSERT INTO users(id,display_name,created_at) VALUES(?,?,?) ON CONFLICT(id) DO NOTHING")
     .bind(FOREST_TEST_UID,'휴양림한눈 테스트',t).run();
