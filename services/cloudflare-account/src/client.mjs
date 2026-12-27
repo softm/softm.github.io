@@ -21,6 +21,24 @@ export function createCloudflareAccountClient({baseUrl,siteId}){
     if(!response.ok){const e=Error(data.message||data.error||'계정 서버에 연결하지 못했습니다.');e.code=data.error;e.status=response.status;throw e;}
     return data;
   }
+  // Non-federated test accounts use the same encrypted item API. Never replace a live session.
+  async function loginForestTest(username,password){
+    if(siteId!=='huyanghannun'||base.origin!=='https://softm-hannun-account.softm.workers.dev'||
+       location.origin!=='https://huyanghannun.softm.net')throw Error('지원하지 않는 서비스입니다.');
+    const active=()=>auth?.expiresAt>Date.now()||JSON.parse(sessionStorage.getItem(sessionKey)||'null')?.expiresAt>Date.now();
+    if(active())throw Error('현재 계정에서 먼저 로그아웃해 주세요.');
+    const response=await fetch(base.origin+'/api/apps/huyanghannun/test-session',{
+      method:'POST',cache:'no-store',credentials:'omit',redirect:'error',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})
+    });
+    if(!response.ok)throw Error(response.status===429?'잠시 후 다시 시도해 주세요.':'테스트 계정 정보를 확인해 주세요.');
+    const value=await response.json();
+    if(value.uid!=='qa-huyanghannun-20261227-v1'||!PROOF.test(value.accessToken)||value.expiresIn!==3600||active())
+      throw Error('테스트 계정을 연결할 수 없습니다.');
+    const session={token:value.accessToken,uid:value.uid,displayName:value.displayName,providers:[],expiresAt:Date.now()+3600000};
+    sessionStorage.setItem(sessionKey,JSON.stringify(session));
+    auth=session;
+  }
   async function login(providerOrOptions=null){
     const options=providerOrOptions&&typeof providerOrOptions==='object'?providerOrOptions:{provider:providerOrOptions};
     const provider=options.provider??null;
@@ -189,7 +207,7 @@ export function createCloudflareAccountClient({baseUrl,siteId}){
     try{if(auth&&auth.expiresAt>Date.now())await api('/api/apps/'+siteId+'/logout','POST',{});}
     finally{auth=null;try{sessionStorage.removeItem(sessionKey);}catch{}}
   }
-  return {login,get,put,list,remove,logout,exchangeLedger,exchangeCalcHistory,exchangeJuyuFavorites,requestPersonal,requestAuctionWorkspace,
+  return {login,loginForestTest,get,put,list,remove,logout,exchangeLedger,exchangeCalcHistory,exchangeJuyuFavorites,requestPersonal,requestAuctionWorkspace,
     get currentUser(){return auth&&auth.expiresAt>Date.now()?{
       uid:auth.uid,provider:auth.provider||null,displayName:auth.displayName||'',photoURL:auth.photoURL||'',
       providerData:(auth.providers||[]).map(provider=>({providerId:provider==='google'?'google.com':provider}))
