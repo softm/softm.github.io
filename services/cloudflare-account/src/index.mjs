@@ -336,6 +336,27 @@ async function exchangeConnect(request,env){
     displayName:profile?.display_name||'',photoURL:profile?.avatar_url||'',
     providers:(identities.results||[]).map(row=>row.provider)});
 }
+// Dedicated, non-federated QA principal. It cannot obtain an account cookie or a cross-site token.
+const FOREST_TEST_UID='qa-huyanghannun-20261227-v1';
+const FOREST_TEST_SITE='huyanghannun';
+async function forestTestSession(request,env){
+  if(request.method!=='POST')error('method-not-allowed',405);
+  const origin=request.headers.get('Origin');
+  if(origin!=='https://huyanghannun.softm.net')error('site-origin-not-allowed',403);
+  validSite(env,FOREST_TEST_SITE,origin);
+  if(!/^[a-f0-9]{64}$/.test(env.FOREST_TEST_KEY_SHA256||''))error('not-found',404);
+  await rateLimit(request,env,'forest-test-login',10);
+  const data=await readJSON(request,512);
+  if(data?.username!=='forest-review'||typeof data.password!=='string'||!PROOF.test(data.password)||
+     !equal(await sha256(data.password),env.FOREST_TEST_KEY_SHA256))error('invalid-login',401);
+  const t=now(),token=random();
+  await env.DB.prepare("INSERT INTO users(id,display_name,created_at) VALUES(?,?,?) ON CONFLICT(id) DO NOTHING")
+    .bind(FOREST_TEST_UID,'휴양림한눈 테스트',t).run();
+  const result=await env.DB.prepare('INSERT INTO app_sessions(token_hash,user_id,site,expires_at) SELECT ?,id,?,? FROM users WHERE id=? AND disabled_at IS NULL AND NOT EXISTS (SELECT 1 FROM identities WHERE user_id=?)')
+    .bind(await sha256(token),FOREST_TEST_SITE,t+3600,FOREST_TEST_UID,FOREST_TEST_UID).run();
+  if(result.meta?.changes!==1)error('invalid-login',401);
+  return json({uid:FOREST_TEST_UID,displayName:'휴양림한눈 테스트',accessToken:token,expiresIn:3600});
+}
 async function requireApp(request,env,site){
   const origin=request.headers.get('Origin');
   validSite(env,site,origin);
@@ -343,7 +364,14 @@ async function requireApp(request,env,site){
   if(!match)error('login-required',401);
   const session=await env.DB.prepare('SELECT s.user_id FROM app_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.site=? AND s.expires_at>? AND u.disabled_at IS NULL')
     .bind(await sha256(match[1]),site,now()).first();
-  if(!session)error('session-expired',401);return session.user_id;
+  if(!session)error('session-expired',401);
+  if(session.user_id===FOREST_TEST_UID){
+    const path=new URL(request.url).pathname;
+    if(site!==FOREST_TEST_SITE||!env.FOREST_TEST_KEY_SHA256||
+       !(path==='/api/apps/huyanghannun/logout'||path==='/api/apps/huyanghannun/items/map-saved-v1'))
+      error('test-account-scope',403);
+  }
+  return session.user_id;
 }
 function validatePayload(data){
   if(typeof data.payload!=='string'||data.payload.length>180000)error('invalid-encrypted-payload');
@@ -458,6 +486,7 @@ async function route(request,env){
     await rateLimit(request,env,'oauth-start',10);
     return startOAuth(request,env,path.split('/')[2]);
   }
+  if(path==='/api/apps/huyanghannun/test-session')return forestTestSession(request,env);
   if(path==='/api/connect/exchange'&&request.method==='POST'){
     await rateLimit(request,env,'site-exchange',40);
     return exchangeConnect(request,env);
